@@ -1,0 +1,31 @@
+# Python and notebook caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Local environments, credentials, and secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Downloaded data, model weights, and large local artifacts
+**/data/raw/
+**/data/private/
+checkpoints/
+*.safetensors
+*.gguf
+*.pt
+*.pth
+
+# Editors and operating system
+.vscode/
+.idea/
+.DS_Store
