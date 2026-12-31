@@ -32,14 +32,29 @@ def mean_average_precision(rankings_by_query, ground_truth):
 
 
 def ndcg_at_k(ranking, relevant_docs, k=10):
+    """
+    Standard TREC / BEIR nDCG@k supporting both:
+      - binary relevance: `relevant_docs` is a set of doc_ids (gain = 1)
+      - graded relevance: `relevant_docs` is a dict[doc_id -> int/float grade]
+                          using gain = (2^grade - 1)
+    """
     if not relevant_docs or k <= 0:
         return 0.0
+    is_graded = isinstance(relevant_docs, dict)
     dcg = 0.0
     for rank, doc_id in enumerate(ranking[:k], start=1):
-        if doc_id in relevant_docs:
+        if is_graded:
+            rel = relevant_docs.get(doc_id, 0)
+            if rel > 0:
+                dcg += (2.0 ** rel - 1.0) / np.log2(rank + 1)
+        elif doc_id in relevant_docs:
             dcg += 1.0 / np.log2(rank + 1)
-    ideal_hits = min(len(relevant_docs), k)
-    idcg = sum(1.0 / np.log2(rank + 1) for rank in range(1, ideal_hits + 1))
+    if is_graded:
+        ideal_rels = sorted((v for v in relevant_docs.values() if v > 0), reverse=True)[:k]
+        idcg = sum((2.0 ** rel - 1.0) / np.log2(rank + 1) for rank, rel in enumerate(ideal_rels, start=1))
+    else:
+        ideal_hits = min(len(relevant_docs), k)
+        idcg = sum(1.0 / np.log2(rank + 1) for rank in range(1, ideal_hits + 1))
     return float(dcg / idcg) if idcg > 0 else 0.0
 
 

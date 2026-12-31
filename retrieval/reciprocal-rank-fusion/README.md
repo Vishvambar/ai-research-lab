@@ -52,11 +52,12 @@ This is a small-scale reproduction, not a claim to have replicated the original 
 
 A peer-review-driven experimental study across **real BEIR datasets** (`SciFact`, `NFCorpus`) and controlled benchmarks is in [experiments/](experiments/). See [experiments/FINDINGS.md](experiments/FINDINGS.md) for the full writeup, statistical audit (10k paired bootstrap + Holm-Bonferroni), plots, and negative results.
 
-**Main finding — When Equalizing Rank-1 Contributions Helps vs. Fails:**
+**Main finding — When Equalizing Rank-1 Contributions Helps vs. Fails (graded NFCorpus `nDCG@10`, non-overlapping 5-fold OOF query-level bootstrap):**
 `PN-AC-RRF` (`(k_r + 1) / (k_r + r)`) is a 2-parameter constrained subfamily of 3-parameter `RRF-CC` (Bruch et al., TOIS 2023):
-- **Balanced retrievers (`BM25 + Char-TFIDF` on SciFact/NFCorpus, specialist+generalist simulator):** Under limited supervision (`n_train = 5–10`), `PN-AC-RRF` beats both `Joint WRRF` and 3-parameter `RRF-CC`. At `n_train = 100` on SciFact it beats `Joint WRRF` (`+0.0153 nDCG@10`, `p_holm = 0.0012`) and `Mass-Norm AC-RRF` (`+0.0045`, `p_holm = 0.0024`), matching 3-parameter `RRF-CC` with 1 fewer parameter.
-- **Strongly asymmetric retrievers (`BM25 + LSA` on SciFact/NFCorpus):** `PN-AC-RRF` fails (`-0.0298` / `-0.0134` vs `Joint WRRF`) because equal rank-1 parity forces weak `LSA` to tie `BM25` at rank 1.
-- **Weak-Orthogonal Trap in Decorrelation-RRF:** Matched `Decorr-RRF(k)` boosts synthetic equal-strength ensembles (`+0.0261 MAP`, `p_holm = 0.0008`), but hurts real BEIR at `k=60` (`-0.0230` SciFact, `-0.0100` NFCorpus) because the most orthogonal retriever (`LSA`) is also the weakest.
+- **Specialist+generalist simulator (`n=600` unique queries):** `PN-AC-RRF` (`0.5492`) beats `Joint WRRF`, `Unnorm AC-RRF`, and `Mass-Norm AC-RRF` (`+0.0188` to `+0.0190 MAP`, `p_holm = 0.0012`), close to 3-param `RRF-CC` (`0.5515`).
+- **Balanced real BEIR (`BM25 + Char-TFIDF`):** Beats `Std RRF(k=60)` (`+0.0224`, `p_holm = 0.0290`) and `WRRF(k=60)` (`+0.0184`, `p_holm = 0.0096`) on SciFact, and matches `Mass-Norm` and `RRF-CC` at query level (no significant gap over `Mass-Norm`/`RRF-CC` on SciFact or NFCorpus).
+- **Strongly asymmetric real BEIR (`BM25 + LSA`):** Significantly **worse** than `Unnorm AC-RRF`, `Mass-Norm`, and `RRF-CC` on both SciFact (`-0.0267` to `-0.0292`, `p_holm = 0.0050`) and NFCorpus (`-0.0192` to `-0.0196`, `p_holm = 0.0024`) because equal rank-1 parity cannot suppress weak top-1 errors.
+- **Weak-Orthogonal Trap in Decorrelation-RRF:** Matched `Decorr-RRF(k)` boosts equal-strength synthetic ensembles (`+0.0261 MAP`, `p_holm = 0.0008`), but hurts real BEIR at `k=60` (`-0.0230` SciFact `p_holm=0.0064`, `-0.0106` NFCorpus `p_holm=0.0056`) because the most orthogonal retriever (`LSA`) is also the weakest.
 
 ## Reproduction instructions
 

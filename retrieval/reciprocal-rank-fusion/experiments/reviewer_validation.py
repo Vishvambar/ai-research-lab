@@ -179,7 +179,6 @@ def _sample_efficiency_experiment(
             splits_by_b[b].append((perm[:b], perm[b:]))
 
     summary = {"singles": {"r1": float(r1_vals.mean()), "r2": float(r2_vals.mean())}, "budgets": valid_budgets, "methods": {}}
-    test_scores_at_max_b = {}
 
     for mname, mat in grids.items():
         means, stds = [], []
@@ -191,8 +190,6 @@ def _sample_efficiency_experiment(
                 s_list.append(float(mat[best_cfg, te].mean()))
             means.append(float(np.mean(s_list)))
             stds.append(float(np.std(s_list)))
-            if b == valid_budgets[-1]:
-                test_scores_at_max_b[mname] = s_list
         summary["methods"][mname] = {
             "params": param_counts[mname],
             "means": means,
@@ -202,22 +199,37 @@ def _sample_efficiency_experiment(
         row = f"  {mname:<19} {param_counts[mname]:>2} " + " ".join(f"{m:>8.4f}" for m in means) + f" {oracle:>8.4f}"
         print(row)
 
-    # Paired bootstrap at largest budget across the 20 independent splits (mean per split)
-    pn_vec = test_scores_at_max_b["PN-AC-RRF (ours)"]
+    # Non-overlapping 5-fold CV for valid query-level paired bootstrap inference
+    # (every query appears in the held-out test fold EXACTLY ONCE)
+    cv_rng = np.random.default_rng(seed)
+    folds = np.array_split(cv_rng.permutation(n_q), 5)
+    oof_scores = {}
+    for mname, mat in grids.items():
+        oof = np.empty(n_q, dtype=float)
+        for fi in range(5):
+            te = folds[fi]
+            tr = np.concatenate([folds[j] for j in range(5) if j != fi])
+            best_cfg = int(np.argmax(mat[:, tr].mean(axis=1)))
+            oof[te] = mat[best_cfg, te]
+        oof_scores[mname] = oof
+
+    pn_oof = oof_scores["PN-AC-RRF (ours)"]
     comps = ["Std RRF (k=60)", "WRRF k=60 (α)", "Joint WRRF (α,k)", "Unnorm AC-RRF", "Mass-Norm AC-RRF", "RRF-CC (α,k1,k2)"]
     raw_ps = []
     comp_stats = {}
     for cm in comps:
-        diff, lo, hi, p = paired_bootstrap_pvalue(pn_vec, test_scores_at_max_b[cm], n_boot=10000, seed=42)
+        diff, lo, hi, p = paired_bootstrap_pvalue(pn_oof, oof_scores[cm], n_boot=10000, seed=42)
         raw_ps.append(p)
         comp_stats[cm] = {"diff": diff, "ci": [lo, hi], "p_raw": p}
     adj_ps = holm_bonferroni(raw_ps)
-    print(f"  PN-AC-RRF vs baselines at n_train={valid_budgets[-1]} (20 splits, 10k bootstrap, Holm-Bonferroni):")
+    print(f"  5-fold OOF query-level paired bootstrap (n={n_q} unique queries, 10k resamples, Holm-Bonferroni):")
+    print(f"    PN-AC-RRF OOF={pn_oof.mean():.4f} | Joint WRRF={oof_scores['Joint WRRF (α,k)'].mean():.4f} | Mass-Norm={oof_scores['Mass-Norm AC-RRF'].mean():.4f} | RRF-CC={oof_scores['RRF-CC (α,k1,k2)'].mean():.4f}")
     for cm, ap in zip(comps, adj_ps):
         st = comp_stats[cm]
         st["p_holm"] = ap
         print(f"    vs {cm:<18}: Δ={st['diff']:+.4f} 95%CI[{st['ci'][0]:+.4f},{st['ci'][1]:+.4f}] p_raw={st['p_raw']:.4f} p_holm={ap:.4f}")
-    summary["stats_at_max_b"] = comp_stats
+    summary["oof_5fold"] = {m: float(v.mean()) for m, v in oof_scores.items()}
+    summary["stats_oof_5fold"] = comp_stats
     print(f"  (elapsed: {time.time() - t0:.1f}s)")
     return summary
 

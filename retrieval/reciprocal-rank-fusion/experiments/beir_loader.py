@@ -45,7 +45,7 @@ def load_beir_dataset(dataset_dir: str, split: str = "test"):
             did = row["corpus-id"]
             score = int(row["score"])
             if score > 0 and did in corpus and qid in all_queries:
-                qrels.setdefault(qid, set()).add(did)
+                qrels.setdefault(qid, {})[did] = score
 
     # Keep only queries that have at least 1 relevant doc
     queries = {qid: all_queries[qid] for qid in sorted(qrels.keys())}
