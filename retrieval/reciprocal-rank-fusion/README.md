@@ -1,6 +1,10 @@
 # Reciprocal Rank Fusion (RRF)
 
-**Status:** Small-scale implementation and baseline measurements complete.
+**Status** — [V5 is frozen as an exploratory milestone](LITERATURE_REVIEW.md) at `d4d6e42` (local tag `v5-exploratory`). The review covers prior work, limitations and open questions.
+
+[V6 research hypotheses and experimental protocol](V6_PROTOCOL.md) are frozen locally before implementation. Verify the protocol with `sha256sum -c V6_PROTOCOL.sha256` from this directory.
+
+[V6 development results and reproduction instructions](V6_DEVELOPMENT.md) cover the three development collections only. See the [implementation addendum](V6_ADDENDUM.md) for tie rules and transfer diagnostics.
 
 **Original paper:** Gordon V. Cormack, Charles L. A. Clarke, and Stefan Büttcher. *Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods*, SIGIR 2009. [Paper](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf) · [DOI](https://doi.org/10.1145/1571941.1572114).
 

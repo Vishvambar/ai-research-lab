@@ -1,0 +1,12 @@
+# V6 implementation addendum · 31 December 2026
+
+Prospective clarifications to [protocol 1.0](V6_PROTOCOL.md). The original checksum, hypotheses, inputs, action space, panel and success rule remain unchanged. Only development is authorized in this phase.
+
+- Resolve objective ties at 12 decimal places. For weight index i in tenths, minimize (abs(i − 5), i) in integer arithmetic after the offset tie rule. Compute both weights from integer numerators.
+- At fixed offsets (60,60), reuse the primary selector choices unchanged. Retune only R’s weight on the same ten queries at those offsets. Treat this as sensitivity analysis.
+- Before confirmation, leave each development collection out once. Fit all preprocessing and OLS only on the other two. Record coefficient signs and ranges in original feature units, training scales, rank, prediction errors, R frequency, realized utility, regret and headroom per fold. Do not revise features, thresholds or training based on these diagnostics. Fit final models on all development rows regardless.
+- Count strict outside-range values against raw training minima and maxima per feature and the union of affected rows, including constant columns. In confirmation report QO+ counts out of 18 primary collection-pairs and separately by collection and family pair. Never clip.
+- Log input and code hashes, package and numerical library versions, hardware, threading, random seeds and deterministic settings. Development is CPU only. For any later neural inference, first archive exact immutable Hugging Face commit hashes for both models and tokenizers as of the freeze date, GPU model, driver, CUDA, cuDNN, library versions, deterministic algorithms, seeds and precision flags. Block inference if revisions or settings cannot be verified. No model downloads in development.
+- Lead results with oracle minus QO headroom relative to 0.002. Report incremental evidence and practical baseline performance separately. Development estimates are diagnostics only. No priority claim before full-text comparison with The Fusion Tax.
+
+**Development data integrity note, same date.** ArguAna contains five qrels referencing missing corpus documents. Preserve the V5 loader's 1,401 eligible queries before the seeded half split and log the five missing references. Then apply protocol text deduplication with evaluation priority. Retain zero-ideal queries after self exclusion. The initial retrieval attempt stopped at the missing document check. No confirmation data were accessed.

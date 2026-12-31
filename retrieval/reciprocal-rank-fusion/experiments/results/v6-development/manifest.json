@@ -1,0 +1,66 @@
+{
+  "source": {
+    "v6_actions.py": "87754bf954b473d4995cda92589d8c7d37ee0e96852187e05ed07c0c15756364",
+    "v6_retrieval.py": "39f001a2d8095a1ac1ad7a2bb1a036e8516576820865eae7907bc1dc09290168",
+    "v6_development.py": "610ec5d0333e97f9a7b300a19cf9bb027e0faf1d7d42f339fe0f31d28bcd4392",
+    "beir_loader.py": "1de86e8043d086779411b5ba55ab85172e292f81553767a8a2da84ccd1d47e62"
+  },
+  "protocol": "8d6ea957cc8561d75c37d0ffdce4269f4db31bf95c35b015e5d31f6926aedf3f",
+  "addendum": "b1d6a42adf535f6dc2a1fbef9ebcbf38fb7baa584a36a4f1aa256fb339002222",
+  "python": "3.14.10 (main, Oct 26 2026, 00:00:00) [GCC 16.2.1 20260819 (Red Hat 16.2.1-2)]",
+  "platform": "Linux-7.3.4-200.fc44.x86_64-x86_64-with-glibc2.43",
+  "hardware": "CPU only",
+  "libraries": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/vishvambar/.local/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-096271d3.so",
+      "version": "0.3.31.dev",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "num_threads": 1,
+      "prefix": "libscipy_openblas",
+      "filepath": "/home/vishvambar/.local/lib/python3.14/site-packages/scipy.libs/libscipy_openblas-6cdc3b4a.so",
+      "version": "0.3.30",
+      "threading_layer": "pthreads",
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "num_threads": 1,
+      "prefix": "libgomp",
+      "filepath": "/home/vishvambar/.local/lib/python3.14/site-packages/scikit_learn.libs/libgomp-e985bcbb.so.1.0.0",
+      "version": null
+    }
+  ],
+  "seeds": {
+    "lsa": 42,
+    "arguana": 42,
+    "draws": "SHA-256 v6.1 indices 0..99"
+  },
+  "packages": {
+    "numpy": "2.4.2",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "rank-bm25": "0.2.2",
+    "pytrec-eval-terrier": "0.5.11",
+    "threadpoolctl": "3.6.0"
+  },
+  "outputs": {
+    "arguana.csv": "f5da5150b595ca480ea147a85fc6dcea48f92fbe5bc0440d3291ed99aba1aedf",
+    "arguana.json": "060277a91914f8cfbaca78deeba422732d1d918f81575ccd527ebc29ccb93cb9",
+    "diagnostics.json": "656947667297af7e81e7e150f091f23ac3766d6b7c1f3f431ca840dbbcbaad93",
+    "nfcorpus.csv": "00f2b2310eee8266681799ef8ae60dbaa6e0485301afc0c5b596373d035dbc88",
+    "nfcorpus.json": "57a2b50d49554f93f14d1cfe9dbafe09b8617f1ad7875104a8afc896e3aa83d8",
+    "scifact.csv": "c120c51fd8d58d5be2ad53d72df890080e137042013d3b38661c8e600286e1d9",
+    "scifact.json": "545bbd5f598343cb8b8103a71a5ba64cfc26fee9a43d302a2e8e2c519c330877",
+    "selectors.json": "27a1af1ff81d3b75a1afcc922f99a130445fe673605356c9791c9e722b5ba111"
+  }
+}
