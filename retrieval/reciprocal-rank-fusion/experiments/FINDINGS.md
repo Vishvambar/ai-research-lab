@@ -148,14 +148,61 @@ $$S(d) = \sum_r q_r^\beta \cdot \frac{k_r + 1}{k_r + r_r(d)}$$
 | Equal rank-1 parity fails under large top-rank reliability asymmetry | **Supported** — significant losses on both SciFact (`5.94:1` P@1 disagreement, `-0.0292`, `p_holm=0.0050`) and NFCorpus (`2.67:1`, `-0.0169`, `p_holm=0.0020`). |
 | Formal statistical equivalence with `RRF-CC` | **Not claimed** — non-significant p-values do not establish equivalence without a predefined non-inferiority margin. |
 
-## 6. Next Milestones
+## 6. V5 Scale-Up: 45 Real BEIR Settings (`SciFact`, `NFCorpus`, `ArguAna`)
 
-- **V5 — Neural retrieval validation:** Evaluate `BM25` + `MiniLM`, `BGE-small`, and `E5-small` on `SciFact`, `NFCorpus`, `FiQA`, `ArguAna`, and `TREC-COVID` (testing strong *and* diverse retrievers without the weak-`LSA` confound).
-- **V6 — Formal equivalence / non-inferiority & reliability-scaled PN:** Pre-register equivalence margins and evaluate `q_r^β`-scaled PN-AC-RRF against `RRF-CC` with full prior-art analysis.
+Executed via [v5_validation.py](v5_validation.py) with a vectorized NumPy engine (mathematically identical to `fusion_methods.py`).
+
+### Bug Fixes Verified by Unit Tests (`4/4 PASS`)
+1. **`Z-Score CombSUM` zero-weight endpoint fix:** Skips retrievers with `w == 0` so excluded retrievers cannot inject zero-scored docs above negative z-scores.
+2. **Equal-`k` ranking equivalence:** `_sort_scores` rounds scores to `12` decimals before `doc_id` tie-breaking; verified `PN-AC-RRF([k, k]) == Std RRF(k)` across all `k ∈ {1, 5, 10, 20, 60}` and on real BEIR queries.
+3. **Deduplicated `RRF-CC` grid:** Reduced from `200` to **`155` unique configurations** (canonicalizing unused `k_r` when `α ∈ {0, 1}` and removing duplicate `PN` entries), strictly containing all `25` `PN-AC-RRF` configs.
+4. **Reference-compatible linear `nDCG@10`:** Confirmed `nDCG@1 = 0.5000` (linear) vs `0.3333` (exp).
+
+### Meta-Analysis Across 45 Settings (`6` retrievers × `15` pairs × `3` datasets)
+
+*(Descriptive statistics — the 45 settings share datasets and retrievers.)*
+
+![V5 Meta-Analysis Across 45 Settings](results/v5_meta_analysis.png)
+
+| Per-Dataset Summary | Full `PN − RRF-CC (155)` | Full `PN − Tuned RRF(k)` | `n=10` `PN − RRF-CC (155)` |
+| --- | ---: | ---: | ---: |
+| **SciFact** (`15` pairs) | `-0.0107` | `+0.0131` | `-0.0087` |
+| **NFCorpus** (`15` pairs) | `-0.0059` | `+0.0001` | `-0.0019` |
+| **ArguAna** (`15` pairs) | `-0.0148` | `+0.0048` | `-0.0125` |
+
+- **Overall low-supervision (`n = 10`):**
+  - `PN-AC-RRF` vs `Tuned RRF (k)`: mean **`+0.0020`**, wins **`28/45`** settings.
+  - `PN-AC-RRF` vs deduplicated `RRF-CC (155)`: mean **`-0.0077`**, wins **`10/45`** settings — confirming that `PN-AC-RRF`'s low-supervision win is **conditional on balanced/early-crossover pairs**, not universal across arbitrary pairs.
+- **Cumulative Relevance Crossover Hypothesis (`11` crossover vs `34` non-crossover pairs):**
+  - Mean `PN − RRF-CC`: crossover **`-0.0058`** vs non-crossover **`-0.0119`**.
+  - On **SciFact**, the **only 2 crossover pairs** (`bm25+tfidf_char`, `bm25_short+tfidf_char`) were the **only 2/15 pairs where `PN` beat `RRF-CC (155)`** (`+0.0015` and `+0.0057` full; `+0.0031` and `+0.0036` at `n=10`).
+  - On **ArguAna**, the **only crossover pair** (`tfidf_word+tfidf_char`) tied `RRF-CC (155)` full (`0.3985`) and beat it at `n=10` (`+0.0013`).
+  - On **NFCorpus**, **late crossovers** (`d = 50–100`) on asymmetric pairs (`bm25+lsa_semantic`, `str=0.238`, `ΔP@1=0.146`) did **not** save `PN` (`-0.0155`), causing the pooled Spearman correlation between crossover strength and `PN − TunedK` to be negative (`ρ = -0.351`, `p = 0.0180`).
+- **Spearman correlations across 45 settings:** `|ΔP@1|(tune)` vs `PN − RRF-CC`: `ρ = -0.129`; `|ΔP@1|(tune)` vs `PN − TunedK`: `ρ = +0.197`; `oracle_gain(tune)` vs `PN − Std60`: `ρ = +0.173`.
+
+### Reliability-Estimator Comparison (`q_r`, `β = 1.0`, estimated on tune split only)
+
+| Estimator | Mean `nDCG@10` | Mean `Δ` vs Plain `PN` | Worst `Δ` | Wins / 45 |
+| --- | ---: | ---: | ---: | ---: |
+| `p1` | 0.4296 | `+0.0033` | `-0.0045` | 22/45 |
+| `smooth_p1` | 0.4295 | `+0.0033` | `-0.0045` | 22/45 |
+| **`p3`** | **0.4308** | **`+0.0045`** | **`-0.0036`** | **35/45** |
+| `p5` | 0.4298 | `+0.0036` | `-0.0187` | 35/45 |
+| `mrr` | 0.4303 | `+0.0041` | `-0.0171` | 36/45 |
+| **`ndcg10`** | **0.4305** | **`+0.0043`** | **`-0.0039`** | **36/45** |
+| `auc_g` | 0.4297 | `+0.0035` | `-0.0040` | 34/45 |
+
+**ArguAna rank-1 artifact:** Because ArguAna queries appear in the corpus at rank 1 with relevance `0`, every retriever has `test P@1 = 0.00%` — explaining why `p1`/`smooth_p1` only won `22/45` settings. **`P@3` and `nDCG@10`** are the strongest, safest reliability estimators (`+0.0045` / `+0.0043`, `35–36/45` wins, worst regression only `-0.0036` / `-0.0039`).
+
+## 7. Next Milestones
+
+- **Neural retrieval validation:** Evaluate `BM25` + `MiniLM`, `BGE-small`, and `E5-small` on `SciFact`, `NFCorpus`, `FiQA`, `ArguAna`, and `TREC-COVID` (requires a GPU/PyTorch environment; this CPU-only machine has no `torch`/`sentence-transformers`).
+- **Pre-registered equivalence/non-inferiority testing** with shallow-depth crossover metrics ($d \le 10$) rather than full-depth crossover.
 
 ## Reproducibility
 
 ```bash
 cd retrieval/reciprocal-rank-fusion/experiments
-python3 v4_validation.py         # Official BEIR train/dev->test, linear nDCG@10, expanded RRF-CC, P@1 diagnostics
+python3 v5_validation.py         # 45 real BEIR settings (SciFact, NFCorpus, ArguAna), 4/4 unit tests, reliability sweep
+python3 v4_validation.py         # Detailed sample-efficiency curves (200 reps/budget) & P@1 disagreements
 ```

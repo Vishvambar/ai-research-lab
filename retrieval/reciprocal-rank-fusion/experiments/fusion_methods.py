@@ -164,7 +164,9 @@ def pairwise_correlation_matrix(retriever_outputs, qids=None, top_c=None, method
 # ---------------------------------------------------------------------------
 
 def _sort_scores(scores):
-    return [d for d, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))]
+    # Round to 12 decimals so mathematically equal scores (e.g. PN-AC-RRF with equal k_i
+    # vs standard RRF) break ties identically despite floating-point representation noise.
+    return [d for d, _ in sorted(scores.items(), key=lambda x: (-round(float(x[1]), 12), x[0]))]
 
 
 def rrf_fuse(rankings, k=60, weights=None, cutoff=None, tail_impute=False):
@@ -346,11 +348,18 @@ def score_fuse_minmax(scored_rankings, weights=None):
 
 
 def score_fuse_zscore(scored_rankings, weights=None):
+    """
+    Z-score CombSUM. Skips any retriever with weight == 0 so excluded retrievers
+    cannot insert zero-scored documents that outrank negative z-scores.
+    For active retrievers, missing documents default to score 0.0 (the retriever mean).
+    """
     M = len(scored_rankings)
     if weights is None:
         weights = [1.0] * M
     scores = {}
     for w, sr in zip(weights, scored_rankings):
+        if w == 0.0 or not sr:
+            continue
         vals = np.array([s for _, s in sr], dtype=float)
         mu, sd = vals.mean(), vals.std()
         sd = sd if sd > 1e-12 else 1.0

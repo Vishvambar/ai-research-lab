@@ -107,11 +107,16 @@ def compute_beir_retrievers(corpus, queries, top_c: int = 100, lsa_dim: int = 12
     Q_w = vec_w.transform(q_texts)
     outputs["tfidf_word"] = _top_c_from_matrix((Q_w @ X_w.T).toarray())
 
-    # 2. BM25
+    # 2. BM25 (standard)
     tok_docs = [_tokenize(t) for t in doc_texts]
     bm25 = BM25Okapi(tok_docs, k1=1.5, b=0.75)
     S_bm25 = np.vstack([bm25.get_scores(_tokenize(q)) for q in q_texts])
     outputs["bm25"] = _top_c_from_matrix(S_bm25)
+
+    # 2b. BM25-short (precision-biased: stronger TF saturation, lower length norm)
+    bm25_s = BM25Okapi(tok_docs, k1=0.6, b=0.4)
+    S_bm25_s = np.vstack([bm25_s.get_scores(_tokenize(q)) for q in q_texts])
+    outputs["bm25_short"] = _top_c_from_matrix(S_bm25_s)
 
     # 3. Bigram TF-IDF (correlated lexical sibling)
     vec_bg = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2, max_features=40000)

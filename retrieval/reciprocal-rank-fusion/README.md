@@ -48,18 +48,17 @@ Sweeping the RRF rank constant across `k ∈ {1, 10, 30, 60, 100}` yields `MAP =
 
 This is a small-scale reproduction, not a claim to have replicated the original TREC or LETOR results.
 
-## Research Findings (V4 — Official-Split BEIR Study)
+## Research Findings (V5 — 45 Real BEIR Settings)
 
 **"When Should Retrievers Have Equal Voting Power? A Study of Peak-Normalized Reciprocal Rank Fusion Under Limited Supervision"**
 
-Full V4 writeup, plots, expanded `RRF-CC` comparisons, `P@1` disagreement diagnostics, and exploratory reliability-scaled PN-AC-RRF are in [experiments/FINDINGS.md](experiments/FINDINGS.md) and reproduced by [experiments/v4_validation.py](experiments/v4_validation.py).
+Full V4 & V5 writeups, plots, unit tests, deduplicated `RRF-CC` (`155` configs), `P@1` disagreement diagnostics, cumulative relevance crossover meta-analysis, and 7-estimator reliability sweep are in [experiments/FINDINGS.md](experiments/FINDINGS.md) and reproduced by [experiments/v5_validation.py](experiments/v5_validation.py).
 
-- **Reference-compatible evaluation:** Linear-gain `nDCG@10` matching `pytrec_eval` (NFCorpus `BM25 = 0.30621`), official disjoint BEIR splits (`SciFact train 807 → test 300`; `NFCorpus dev 323 → test 323` with exact text overlaps removed), randomized simulator doc IDs, and exact random tie-breaking expectation.
-- **Key honest takeaways:**
-  - `PN-AC-RRF` (`(k_r + 1)/(k_r + r)`) is a 2-parameter constrained subfamily of 3-parameter `RRF-CC` (Bruch et al., TOIS 2023) with half-maximum rank `r_{1/2} = k + 2`.
-  - On balanced real BEIR pairs (`BM25 + Char-TFIDF`), `PN-AC-RRF` numerically outperforms expanded 3-param `RRF-CC` at `n = 5–10` with far fewer tied-optimal configs (`6.9` vs `52.2` on SciFact `n=5`), while 1-param **`Tuned RRF (k)`** slightly edges it out at `n = 5–10` on both datasets.
-  - Under large `P@1` disagreement (`BM25 + LSA`: `5.94:1` SciFact, `2.67:1` NFCorpus), `PN-AC-RRF` significantly degrades below `Mass-Norm AC-RRF` and `RRF-CC` (`-0.0292` and `-0.0169`, `p_holm ≤ 0.0050`).
-  - Exploratory **reliability-scaled PN-AC-RRF** (`q_r^β` using train-estimated `P@1`) recovers nearly all of that asymmetric loss (`0.6240 → 0.6518` SciFact; `0.2947 → 0.3063` NFCorpus) while preserving balanced-pair performance.
+- **V5 bug fixes (`4/4` unit tests pass):** `Z-Score CombSUM` zero-weight endpoint skip, rounded equal-`k` tie-breaking (`PN([k,k]) == Std RRF(k)`), linear-gain `nDCG@10` matching `pytrec_eval`, and deduplicated `RRF-CC` (`155` unique configs strictly containing all `25` `PN-AC-RRF` configs).
+- **45-setting meta-analysis (`SciFact`, `NFCorpus`, `ArguAna` × `15` pairs):**
+  - Low-supervision (`n=10`): `PN-AC-RRF` beats `Tuned RRF (k)` on **`28/45`** settings (mean `+0.0020`), but beats deduplicated `RRF-CC (155)` on only **`10/45`** (mean `-0.0077`) — confirming gains are **conditional on balanced/shallow-crossover pairs**, not universal.
+  - On SciFact, the **only 2 crossover pairs** (`bm25+tfidf_char`, `bm25_short+tfidf_char`) were the **only 2/15 pairs where `PN` beat `RRF-CC (155)`**; on NFCorpus, late crossovers (`d=50–100`) on asymmetric pairs did not rescue `PN`.
+  - **Reliability-Weighted PN (`β=1.0`, train-estimated `q_r`):** **`P@3`** (`+0.0045` mean, `35/45` wins, worst `-0.0036`) and **`nDCG@10`** (`+0.0043` mean, `36/45` wins, worst `-0.0039`) strongly beat `P@1` (`22/45` wins, broken by ArguAna's `0.00%` rank-1 self-retrieval artifact).
 
 ## Reproduction instructions
 
