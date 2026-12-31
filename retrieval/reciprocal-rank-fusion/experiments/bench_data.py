@@ -334,24 +334,25 @@ def simulate_rankings(
     L = np.linalg.cholesky(Sigma)
 
     doc_ids = [f"D{j:03d}" for j in range(n_docs)]
-    rel_set = set(doc_ids[:n_rel])
 
     retrievers = {f"R{r}": {} for r in range(M)}
     ground_truth = {}
 
     for q in range(n_queries):
         qid = f"Q{q:04d}"
-        ground_truth[qid] = rel_set
+        # Randomize relevant document IDs per query to eliminate lexicographic tie bias
+        rel_idx = rng.choice(n_docs, size=n_rel, replace=False)
+        ground_truth[qid] = {doc_ids[j] for j in rel_idx}
 
         z = rng.standard_normal((n_docs, M))
         eps = z @ L.T  # shape (n_docs, M)
 
         for r in range(M):
             scores = eps[:, r].copy()
-            scores[:n_rel] += signal_strengths[r]
+            scores[rel_idx] += signal_strengths[r]
             if top_heavy_boost is not None and top_heavy_boost[r] > 0:
                 # Specialist: huge boost on 1 relevant doc, weaker on others
-                hit = rng.integers(0, n_rel)
+                hit = rel_idx[int(rng.integers(0, n_rel))]
                 scores[hit] += top_heavy_boost[r]
             idx = np.argsort(-scores, kind="stable")
             retrievers[f"R{r}"][qid] = [(doc_ids[j], float(scores[j])) for j in idx]

@@ -48,16 +48,18 @@ Sweeping the RRF rank constant across `k ∈ {1, 10, 30, 60, 100}` yields `MAP =
 
 This is a small-scale reproduction, not a claim to have replicated the original TREC or LETOR results.
 
-## Research Findings (BEIR-Validated Study)
+## Research Findings (V4 — Official-Split BEIR Study)
 
-A peer-review-driven experimental study across **real BEIR datasets** (`SciFact`, `NFCorpus`) and controlled benchmarks is in [experiments/](experiments/). See [experiments/FINDINGS.md](experiments/FINDINGS.md) for the full writeup, statistical audit (10k paired bootstrap + Holm-Bonferroni), plots, and negative results.
+**"When Should Retrievers Have Equal Voting Power? A Study of Peak-Normalized Reciprocal Rank Fusion Under Limited Supervision"**
 
-**Main finding — When Equalizing Rank-1 Contributions Helps vs. Fails (graded NFCorpus `nDCG@10`, non-overlapping 5-fold OOF query-level bootstrap):**
-`PN-AC-RRF` (`(k_r + 1) / (k_r + r)`) is a 2-parameter constrained subfamily of 3-parameter `RRF-CC` (Bruch et al., TOIS 2023):
-- **Specialist+generalist simulator (`n=600` unique queries):** `PN-AC-RRF` (`0.5492`) beats `Joint WRRF`, `Unnorm AC-RRF`, and `Mass-Norm AC-RRF` (`+0.0188` to `+0.0190 MAP`, `p_holm = 0.0012`), close to 3-param `RRF-CC` (`0.5515`).
-- **Balanced real BEIR (`BM25 + Char-TFIDF`):** Beats `Std RRF(k=60)` (`+0.0224`, `p_holm = 0.0290`) and `WRRF(k=60)` (`+0.0184`, `p_holm = 0.0096`) on SciFact, and matches `Mass-Norm` and `RRF-CC` at query level (no significant gap over `Mass-Norm`/`RRF-CC` on SciFact or NFCorpus).
-- **Strongly asymmetric real BEIR (`BM25 + LSA`):** Significantly **worse** than `Unnorm AC-RRF`, `Mass-Norm`, and `RRF-CC` on both SciFact (`-0.0267` to `-0.0292`, `p_holm = 0.0050`) and NFCorpus (`-0.0192` to `-0.0196`, `p_holm = 0.0024`) because equal rank-1 parity cannot suppress weak top-1 errors.
-- **Weak-Orthogonal Trap in Decorrelation-RRF:** Matched `Decorr-RRF(k)` boosts equal-strength synthetic ensembles (`+0.0261 MAP`, `p_holm = 0.0008`), but hurts real BEIR at `k=60` (`-0.0230` SciFact `p_holm=0.0064`, `-0.0106` NFCorpus `p_holm=0.0056`) because the most orthogonal retriever (`LSA`) is also the weakest.
+Full V4 writeup, plots, expanded `RRF-CC` comparisons, `P@1` disagreement diagnostics, and exploratory reliability-scaled PN-AC-RRF are in [experiments/FINDINGS.md](experiments/FINDINGS.md) and reproduced by [experiments/v4_validation.py](experiments/v4_validation.py).
+
+- **Reference-compatible evaluation:** Linear-gain `nDCG@10` matching `pytrec_eval` (NFCorpus `BM25 = 0.30621`), official disjoint BEIR splits (`SciFact train 807 → test 300`; `NFCorpus dev 323 → test 323` with exact text overlaps removed), randomized simulator doc IDs, and exact random tie-breaking expectation.
+- **Key honest takeaways:**
+  - `PN-AC-RRF` (`(k_r + 1)/(k_r + r)`) is a 2-parameter constrained subfamily of 3-parameter `RRF-CC` (Bruch et al., TOIS 2023) with half-maximum rank `r_{1/2} = k + 2`.
+  - On balanced real BEIR pairs (`BM25 + Char-TFIDF`), `PN-AC-RRF` numerically outperforms expanded 3-param `RRF-CC` at `n = 5–10` with far fewer tied-optimal configs (`6.9` vs `52.2` on SciFact `n=5`), while 1-param **`Tuned RRF (k)`** slightly edges it out at `n = 5–10` on both datasets.
+  - Under large `P@1` disagreement (`BM25 + LSA`: `5.94:1` SciFact, `2.67:1` NFCorpus), `PN-AC-RRF` significantly degrades below `Mass-Norm AC-RRF` and `RRF-CC` (`-0.0292` and `-0.0169`, `p_holm ≤ 0.0050`).
+  - Exploratory **reliability-scaled PN-AC-RRF** (`q_r^β` using train-estimated `P@1`) recovers nearly all of that asymmetric loss (`0.6240 → 0.6518` SciFact; `0.2947 → 0.3063` NFCorpus) while preserving balanced-pair performance.
 
 ## Reproduction instructions
 

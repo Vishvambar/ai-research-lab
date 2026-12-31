@@ -52,6 +52,28 @@ def load_beir_dataset(dataset_dir: str, split: str = "test"):
     return corpus, queries, qrels
 
 
+def load_beir_tune_eval_splits(dataset_dir: str, tune_split: str, eval_split: str = "test"):
+    """
+    Loads disjoint official tuning and evaluation splits, excluding any tuning
+    query whose exact normalized text appears in the evaluation split.
+    """
+    corpus, test_queries, test_qrels = load_beir_dataset(dataset_dir, split=eval_split)
+    _, raw_tune_queries, raw_tune_qrels = load_beir_dataset(dataset_dir, split=tune_split)
+
+    test_texts = {t.strip().lower() for t in test_queries.values()}
+    tune_queries = {}
+    tune_qrels = {}
+    excluded = 0
+    for qid, qtext in raw_tune_queries.items():
+        if qtext.strip().lower() in test_texts:
+            excluded += 1
+            continue
+        tune_queries[qid] = qtext
+        tune_qrels[qid] = raw_tune_qrels[qid]
+
+    return corpus, tune_queries, tune_qrels, test_queries, test_qrels, excluded
+
+
 def compute_beir_retrievers(corpus, queries, top_c: int = 100, lsa_dim: int = 128, seed: int = 42):
     """
     Computes top-`top_c` ranked lists (with scores) for 5 diverse CPU retrievers:

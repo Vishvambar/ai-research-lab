@@ -31,31 +31,71 @@ def mean_average_precision(rankings_by_query, ground_truth):
     ]))
 
 
-def ndcg_at_k(ranking, relevant_docs, k=10):
+def ndcg_at_k(ranking, relevant_docs, k=10, gain="linear"):
     """
-    Standard TREC / BEIR nDCG@k supporting both:
+    TREC / BEIR nDCG@k supporting both:
       - binary relevance: `relevant_docs` is a set of doc_ids (gain = 1)
       - graded relevance: `relevant_docs` is a dict[doc_id -> int/float grade]
-                          using gain = (2^grade - 1)
+    `gain`:
+      - "linear" (default): matches pytrec_eval / BEIR `ndcg_cut` (gain = rel)
+      - "exp": exponential gain (gain = 2^rel - 1) for sensitivity analysis
     """
     if not relevant_docs or k <= 0:
         return 0.0
     is_graded = isinstance(relevant_docs, dict)
+
+    def _gain(rel):
+        return float(rel) if gain == "linear" else float(2.0 ** rel - 1.0)
+
     dcg = 0.0
     for rank, doc_id in enumerate(ranking[:k], start=1):
         if is_graded:
             rel = relevant_docs.get(doc_id, 0)
             if rel > 0:
-                dcg += (2.0 ** rel - 1.0) / np.log2(rank + 1)
+                dcg += _gain(rel) / np.log2(rank + 1)
         elif doc_id in relevant_docs:
             dcg += 1.0 / np.log2(rank + 1)
     if is_graded:
         ideal_rels = sorted((v for v in relevant_docs.values() if v > 0), reverse=True)[:k]
-        idcg = sum((2.0 ** rel - 1.0) / np.log2(rank + 1) for rank, rel in enumerate(ideal_rels, start=1))
+        idcg = sum(_gain(rel) / np.log2(rank + 1) for rank, rel in enumerate(ideal_rels, start=1))
     else:
         ideal_hits = min(len(relevant_docs), k)
         idcg = sum(1.0 / np.log2(rank + 1) for rank in range(1, ideal_hits + 1))
     return float(dcg / idcg) if idcg > 0 else 0.0
+
+
+def precision_at_1(ranking, relevant_docs):
+    if not ranking or not relevant_docs:
+        return 0.0
+    if isinstance(relevant_docs, dict):
+        return 1.0 if relevant_docs.get(ranking[0], 0) > 0 else 0.0
+    return 1.0 if ranking[0] in relevant_docs else 0.0
+
+
+def rank_biased_overlap(r1, r2, p=0.9, max_depth=None):
+    """Finite-depth extrapolated Rank-Biased Overlap (Webber et al., 2010)."""
+    d = min(len(r1), len(r2))
+    if max_depth is not None:
+        d = min(d, max_depth)
+    if d == 0:
+        return 0.0
+    s1, s2 = set(), set()
+    overlap = 0
+    total = 0.0
+    for i in range(d):
+        a, b = r1[i], r2[i]
+        if a == b:
+            overlap += 1
+        else:
+            if a in s2:
+                overlap += 1
+            if b in s1:
+                overlap += 1
+        s1.add(a)
+        s2.add(b)
+        agreement = overlap / (i + 1)
+        total += (p ** i) * agreement
+    return float((1.0 - p) * total)
 
 
 def mrr_score(ranking, relevant_docs):
@@ -210,6 +250,22 @@ def rrf_cc_fuse(rankings, weights, ks, cutoff=None):
 def rrf_voting_mass(k, cutoff=20):
     """Cumulative peak-normalized voting mass V(k, C) = sum_{r=1}^C (k+1)/(k+r)."""
     return float(sum((k + 1.0) / (k + r) for r in range(1, cutoff + 1)))
+
+
+def reliability_weighted_pn_rrf(rankings, ks, reliabilities, beta=1.0, cutoff=None):
+    """
+    Reliability-scaled PN-AC-RRF extension:
+      S(d) = sum_r (q_r ** beta) * (k_r + 1) / (k_r + rank_r(d))
+    When beta=0 (and q_r > 0), reduces to exact PN-AC-RRF.
+    When beta=1, rank-1 voting power scales linearly with estimated reliability q_r.
+    """
+    scores = {}
+    for r, k_r, q_r in zip(rankings, ks, reliabilities):
+        sub = r[:cutoff] if cutoff is not None else r
+        amp = (max(float(q_r), 1e-6) ** beta) * (k_r + 1.0)
+        for rank, d in enumerate(sub, start=1):
+            scores[d] = scores.get(d, 0.0) + amp / (k_r + rank)
+    return _sort_scores(scores)
 
 
 def agreement_adaptive_rrf(rankings, k_low=5, k_high=80, method="spearman"):
