@@ -27,7 +27,3 @@ Each experiment records the original paper, the research question, assumptions, 
 5. Record setup, seeds, metrics, and commands.
 
 Clearly distinguish a small reproduction or adaptation from an exact replication of the authors' experiments. No unmeasured claims or private datasets.
-
-## Start a reproduction
-
-Copy [the experiment template](templates/experiment/README.md) into the relevant research area. Keep dependencies and execution instructions specific to that experiment.
