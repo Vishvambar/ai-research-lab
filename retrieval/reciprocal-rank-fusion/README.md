@@ -6,6 +6,8 @@
 
 [V6 development results and reproduction instructions](V6_DEVELOPMENT.md) cover the three development collections only. See the [implementation addendum](V6_ADDENDUM.md) for tie rules and transfer diagnostics.
 
+[V6 confirmation engineering](V6_CONFIRMATION.md) documents the isolated fitter, GPU preflight and evaluation gate.
+
 **Original paper:** Gordon V. Cormack, Charles L. A. Clarke, and Stefan Büttcher. *Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods*, SIGIR 2009. [Paper](https://cormack.uwaterloo.ca/cormack/cormacksigir09-rrf.pdf) · [DOI](https://doi.org/10.1145/1571941.1572114).
 
 ## Research question
