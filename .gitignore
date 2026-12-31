@@ -19,6 +19,7 @@ credentials.json
 # Downloaded data, model weights, and large local artifacts
 **/data/raw/
 **/data/private/
+retrieval/reciprocal-rank-fusion/experiments/data/
 checkpoints/
 *.safetensors
 *.gguf

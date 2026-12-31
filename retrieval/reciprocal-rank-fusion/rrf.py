@@ -1,41 +1,30 @@
 def reciprocal_rank_fusion(rankings, k=60):
-
     scores = {}
 
     for ranking in rankings:
-
         for rank, doc_id in enumerate(ranking, start=1):
+            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (k + rank)
 
-            if doc_id not in scores:
-                scores[doc_id] = 0.0
-
-            scores[doc_id] += 1 / (k + rank)
-
-    sorted_results = sorted(
+    return sorted(
         scores.items(),
-        key=lambda item: item[1],
-        reverse=True
+        key=lambda item: (-item[1], item[0]),
     )
 
-    return sorted_results
 
+if __name__ == "__main__":
+    from bm25_retrieval import build_bm25_index, rank_documents as rank_bm25
+    from dataset import documents, queries
+    from tfidf_retrieval import build_tfidf_index, rank_documents as rank_tfidf
 
-tfidf_ranking = [
-    "D1", "D3", "D10", "D13", "D2",
-    "D7", "D15", "D6", "D9", "D12",
-    "D11", "D14", "D4", "D5", "D8"
-]
+    query = queries["Q1"]
+    tfidf_ids, vectorizer, tfidf_matrix = build_tfidf_index(documents)
+    bm25_ids, bm25 = build_bm25_index(documents)
 
-bm25_ranking = [
-    "D1", "D3", "D10", "D13", "D2",
-    "D15", "D6", "D7", "D9", "D11",
-    "D12", "D14", "D4", "D5", "D8"
-]
+    tfidf_ranking = [doc_id for doc_id, _ in rank_tfidf(query, tfidf_ids, vectorizer, tfidf_matrix)]
+    bm25_ranking = [doc_id for doc_id, _ in rank_bm25(query, bm25_ids, bm25)]
 
-results = reciprocal_rank_fusion(
-    [tfidf_ranking, bm25_ranking]
-)
+    results = reciprocal_rank_fusion([tfidf_ranking, bm25_ranking], k=60)
 
-for rank, (doc_id, score) in enumerate(results, start=1):
-    print(rank, doc_id, round(score, 6))
-    
+    print("Query:", query)
+    for rank, (doc_id, score) in enumerate(results, start=1):
+        print(rank, doc_id, round(score, 6), documents[doc_id])
